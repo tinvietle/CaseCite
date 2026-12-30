@@ -20,10 +20,20 @@
     if (list.length) $("record").value = "0";
   });
 
+  // The conversation runs left to right: one column for the search, one per turn, one for the result.
+  let column = null;
+  function newColumn(title, cls = "") {
+    column = el("div", `column ${cls}`);
+    column.append(el("h3", "turn", title));
+    $("chat").append(column);
+  }
+  const follow = () => $("chat").scrollTo({ left: $("chat").scrollWidth, behavior: "smooth" });
+
   function say(who, text, cls = "") {
     const box = el("div", `msg ${cls}`);
     box.append(el("span", "who", who), el("div", "", text));
-    $("chat").append(box);
+    column.append(box);
+    follow();
     return box;
   }
 
@@ -51,6 +61,7 @@
   function show(e) {
     if (e.type === "answer") {
       light("");
+      if (!column.classList.contains("result-column")) newColumn("Result", "result-column");
       const box = say("Final answer", e.diseases.length ? e.diseases.join(" · ") : "No answer.", "good");
       box.append(el("div", "note", `Ended because: ${e.stopped}. Not ranked, not a diagnosis.`));
       if (e.summary) more(box, "Summary shown to the user", e.summary, true);
@@ -59,12 +70,15 @@
     }
     if (e.type !== "trace") return;
     light(e.node);
-    if (e.node === "start" && e.phase === "call") say("Program → search", e.call, "right");
+    if (e.node === "start" && e.phase === "call") {
+      newColumn("Search");
+      say("Program → search", e.call, "right");
+    }
     else if (e.node === "start") {
       const box = say("Search → program", `Five candidate diseases in ${e.seconds} s`);
       more(box, "What came back", e.shortlist.map((r) => `${r.disease}: ${r.cases.map((c) => `${c.id} (#${c.rank})`).join(", ")}`).join("\n"), true);
     } else if (e.node === "decide" && e.phase === "call") {
-      $("chat").append(el("p", "turn", `— turn ${e.turn} —`));
+      newColumn(`Turn ${e.turn}`);
       const box = say("Program → model", "Here is the record and what happened so far. Choose one tool.", "right");
       TOOLS.forEach((t) => box.append(el("span", e.offered.includes(t) ? "chip" : "chip off", t)));
       if (e.why) box.append(el("div", "note", e.why));
@@ -91,6 +105,7 @@
       const box = say("Tool → program", `${e.tool} answered in ${e.seconds} s`);
       box.append(el("pre", "", e.result));
     } else if (e.node === "guard") {
+      newColumn("Result", "result-column");
       const dropped = e.quotes_dropped.length + e.sentences_dropped.length;
       const box = say("Guardrails", dropped ? `Removed ${e.quotes_dropped.length} quote(s) not in the record and ${e.sentences_dropped.length} overconfident sentence(s).` : "Nothing removed.", dropped ? "bad" : "good");
       if (e.quotes_dropped.length) more(box, "Removed quotes", e.quotes_dropped.join("\n"), true);
@@ -105,6 +120,7 @@
     running = true;
     $("go").disabled = true;
     $("chat").replaceChildren();
+    column = null;
     $("tracenote").textContent = "Running…";
     try {
       const response = await fetch("/api/investigate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: record }) });

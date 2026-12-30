@@ -23,7 +23,9 @@ function buildForm() {
     box.id = key;
     box.rows = rows;
     box.addEventListener("input", () => { example = null; markExample(); });
-    parent.append(label, box);
+    const field = el("div", "field");
+    field.append(label, box);
+    parent.append(field);
   };
   MAIN.forEach((f) => add($("fields"), f));
   const more = el("details", "more");
@@ -99,7 +101,7 @@ async function explain(button, box, record, classKey) {
 
 function card(result, index, record) {
   const item = el("li");
-  item.style.animationDelay = `${index * 60}ms`;
+  item.style.animationDelay = `${index * 130}ms`;
   item.dataset.key = result.class_key;
   const head = el("div", "head"), name = el("div", "name");
   name.append(el("h3", "", result.disease), el("span", "tag", result.group));
@@ -162,7 +164,9 @@ function showVerifier(results, record) {
   const agent = el("button", "why wide", "Investigate with an agent");
   agent.type = "button";
   agent.addEventListener("click", () => investigate(agent, record));
-  $("verdict").replaceChildren(button, agent);
+  const choices = el("div", "choices");
+  choices.append(button, agent);
+  $("verdict").replaceChildren(choices);
   $("verdict").hidden = false;
 }
 
@@ -245,15 +249,18 @@ $("form").addEventListener("submit", async (event) => {
   const current = run, record = fields(), button = $("run");
   button.disabled = true;
   button.textContent = "Searching…";
+  $("status").hidden = true;
+  $("results").replaceChildren(...Array.from({ length: 5 }, () => el("li", "skeleton")));
   try {
     const { results } = await post("/api/predict", { fields: record });
     if (current !== run) return;
-    $("status").hidden = true;
     $("results").replaceChildren(...results.map((r, i) => card(r, i, record)));
     showVerifier(results, record);
     if (example) showTruth(results);
-    if (matchMedia("(max-width: 880px)").matches) document.querySelector(".output").scrollIntoView({ behavior: "smooth" });
+    document.querySelector(".output").scrollIntoView({ behavior: "smooth" });
   } catch (error) {
+    $("results").replaceChildren();
+    $("status").hidden = false;
     $("status").replaceChildren(el("h2", "", "Search failed"), el("p", "error", error.message));
   } finally {
     button.disabled = false;

@@ -4,6 +4,23 @@
   const canvas = $("canvas"), ctx = canvas.getContext("2d"), tip = $("tip");
   let data = null, view = { scale: 1, x: 0, y: 0 }, selected = null, query = null, drag = null;
   let turn = { yaw: 0.6, pitch: 0.35 };
+  // Motion: "grow" spreads the dots out from the middle, "reach" draws the neighbour lines outwards.
+  let grow = 1, reach = 1, frame = 0, pulse = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animate(set, ms) {
+    cancelAnimationFrame(frame);
+    if (still) { set(1); return draw(); }
+    let start = null;
+    const tick = (now) => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / ms);
+      set(1 - (1 - t) ** 3);
+      draw();
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  const spread = () => { grow = 0; reach = 1; animate((t) => { grow = t; }, 900); };
   const solid = () => $("dims").value === "3";
 
   const hue = new Map();
@@ -24,6 +41,8 @@
       v = 0.5 - (b * cp - z * sp) * 0.85;
       depth = b * sp + z * cp;
     }
+    u = 0.5 + (u - 0.5) * grow;
+    v = 0.5 + (v - 0.5) * grow;
     return [(canvas.clientWidth - size) / 2 + u * size * view.scale + view.x, 20 + v * size * view.scale + view.y, depth];
   };
 
@@ -46,7 +65,8 @@
     (solid() ? [...data.nodes].sort((a, b) => screen(a)[2] - screen(b)[2]) : data.nodes).forEach((n) => dot(n, chosen && n.group === chosen ? 4.5 : 3,
       chosen && n.group !== chosen ? "hsl(225 10% 60% / 0.18)" : colour(n)));
     const link = (from, to) => {
-      ctx.beginPath(); ctx.moveTo(...screen(from)); ctx.lineTo(...screen(to));
+      const [x1, y1] = screen(from), [x2, y2] = screen(to);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * reach, y1 + (y2 - y1) * reach);
       ctx.lineWidth = 1; ctx.strokeStyle = "hsl(243 60% 60% / 0.55)"; ctx.stroke();
     };
     if (selected !== null) {
@@ -58,6 +78,10 @@
     if (query) {
       query.near.forEach((i) => link(query, data.nodes[i]));
       query.near.forEach((i) => dot(data.nodes[i], 5, colour(data.nodes[i], 1), ink));
+      const [qx, qy] = screen(query);
+      ctx.beginPath();
+      ctx.arc(qx, qy, 10 + pulse * 22, 0, 2 * Math.PI);
+      ctx.lineWidth = 3; ctx.strokeStyle = `hsl(45 95% 50% / ${1 - pulse})`; ctx.stroke();
       dot(query, 10, "hsl(45 95% 55%)", ink);
     }
   }
@@ -106,6 +130,12 @@
     });
   }
 
+  function beat(now) {
+    pulse = (now % 1400) / 1400;
+    if (query && !$("map").hidden) draw();
+    if (query) requestAnimationFrame(beat);
+  }
+
   function choose(index) {
     selected = index;
     if (index === null) { if (bySite()) siteTable(); else overview(); return draw(); }
@@ -123,11 +153,11 @@
     });
     $("side").replaceChildren(back, el("h2", "", node.disease), el("p", "tag", `${node.group} · ${node.site}`), source,
       el("p", "", "Nearest cases from other papers:"), list);
-    draw();
+    animate((t) => { reach = t; grow = 1; }, 500);
   }
 
   async function load() {
-    if (data) return draw();
+    if (data) return spread();
     const response = await fetch("/api/map");
     if (!response.ok) { $("mapnote").textContent = "No map yet. Run scripts/make_map.py, then reload."; return; }
     data = await response.json();
@@ -136,7 +166,7 @@
     names.forEach((name, i) => { hue.set(name, Math.round((i * 137.5) % 360)); $("group").append(new Option(name, name)); });
     $("mapnote").textContent = `${data.nodes.length} train cases. Close dots are usually similar, but the flat picture distorts distances.`;
     overview();
-    draw();
+    spread();
   }
 
   document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => {
@@ -159,6 +189,8 @@
       const centre = [0, 1, 2].map((k) => near.map((i) => data.nodes[i].p3[k]).sort((a, b) => a - b)[Math.floor(near.length / 2)]);
       query = { x: middle("x"), y: middle("y"), p3: centre, near };
       $("mapnote").textContent = "Yellow dot: your record, placed at the middle of its 10 nearest cases.";
+      if (!still) requestAnimationFrame(beat);
+      animate((t) => { reach = t; grow = 1; }, 700);
     } catch (error) {
       $("mapnote").textContent = `Could not place the record: ${error.message}.`;
     }
@@ -173,7 +205,7 @@
       $("mapnote").textContent = `This view keeps ${Math.round(kept * 100)}% of each case's true 10 nearest neighbours close.`
         + (solid() ? " Drag to rotate, Shift-drag to move, scroll to zoom." : "");
     }
-    draw();
+    spread();
   });
   $("colourby").addEventListener("change", () => choose(null));
   $("reset").addEventListener("click", () => { view = { scale: 1, x: 0, y: 0 }; query = null; $("group").value = ""; choose(null); });

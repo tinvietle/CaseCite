@@ -52,8 +52,13 @@
     <button type="button" class="why" id="mgo">Run the agents</button>
     <span class="note" id="mnote">One agent studies each candidate, then a reporter picks three.</span>
   </div>
-  <div id="team"></div>
-  <div id="report"></div>
+  <div id="board" hidden>
+    <svg id="wires" aria-hidden="true"></svg>
+    <div id="source"></div>
+    <div id="team"></div>
+    <div id="report"></div>
+  </div>
+  <div class="panel" id="detail" hidden></div>
 </section>
 <main id="search">
   <section class="input">
