@@ -73,6 +73,10 @@ flowchart LR
 | **Single agent** | **Multi-agent** |
 | <img src="docs/images/agent.png" alt="Agent turns shown left to right"> | <img src="docs/images/multi-agent.png" alt="Five specialists and a reporter"> |
 
+**Case library:** upload case reports, convert them, and check each fact against the original.
+
+<img src="docs/images/library.png" alt="Uploaded case report with its structured fields" width="100%">
+
 ## 🚀 Quick start
 
 **Try the pipeline without any data or models.** The end-to-end test builds the image and runs it on invented cases

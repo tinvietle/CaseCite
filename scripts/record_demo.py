@@ -1,5 +1,6 @@
-"""Record the demo video:  python scripts/record_demo.py data/casecite-demo.mp4 [voice]  (needs the app running, Chrome, ffmpeg, Kokoro).
+"""Record the demo video:  python scripts/record_demo.py data/casecite-demo.mp4 [voice] [report.txt ...]  (needs the app running, Chrome, ffmpeg, Kokoro).
 
+The .txt reports are uploaded and converted on the Library tab, and deleted from the library afterwards.
 Drives the app in a headless Chrome and turns what it paints into an MP4 (DevTools screencast)."""
 import asyncio, base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
@@ -7,6 +8,7 @@ import websockets
 
 APP, PORT, W, H = "http://127.0.0.1:8000", 9333, 1536, 864
 OUT = Path(sys.argv[1]); VOICE = sys.argv[2] if len(sys.argv) > 2 else "af_heart"; SHOTS = Path(tempfile.gettempdir()) / "casecite-frames"
+REPORTS = [str(Path(p).resolve()) for p in sys.argv[3:]]
 
 # What the voice says while each caption is on screen.
 NARRATION = {
@@ -37,6 +39,12 @@ NARRATION = {
         "Each specialist reads published cases of its own disease, then reports what fits and what does not.",
     "A reporter compares the five reports and keeps three": "A reporter compares the five reports, and keeps three.",
     "Click an agent to read its report": "Clicking an agent shows its full report.",
+    "Library: add your own case reports as text files":
+        "New cases can be added in the library. We upload case reports as plain text files.",
+    "The model converts each report into structured fields, with the diagnosis hidden":
+        "A model converts each report into structured fields, and hides the diagnosis.",
+    "Highlights show where each fact came from":
+        "Highlights show where each fact came from, so the result can be checked against the original.",
     "CaseCite: a research demo, not a medical diagnosis": "Case Cite is a research demo. It is not a medical diagnosis.",
 }
 
@@ -237,6 +245,25 @@ async def main():
             await click("document.querySelector('.node.lane.kept')", 0.5)
             await scroll("detail.lastElementChild.lastElementChild", "end", 5)
             await top()
+
+            # 5. Library
+            if REPORTS:
+                await caption("Library: add your own case reports as text files")
+                await click(q("[data-tab=library]"), 2)
+                await point(q("#drop"))
+                await send("DOM.enable")
+                root = (await send("DOM.getDocument"))["root"]["nodeId"]
+                node = (await send("DOM.querySelector", nodeId=root, selector="#files"))["nodeId"]
+                await send("DOM.setFileInputFiles", nodeId=node, files=REPORTS)
+                await until("waiting.length > 0 && !convert.disabled"); await sleep(2)
+                await caption("The model converts each report into structured fields, with the diagnosis hidden")
+                await click(q("#convert"), 2)
+                await fast(3)
+                await until("!converting && libnote.textContent.startsWith('Converted')")
+                await fast(1); await sleep(2)
+                await caption("Highlights show where each fact came from")
+                await click("document.querySelector('.fcard li.traced')", 2.5)
+                await scroll("libcase.querySelector('.cards').lastElementChild", "end", 3)
             await caption("CaseCite: a research demo, not a medical diagnosis"); await sleep(4)
 
             await finish_speaking()
@@ -264,6 +291,11 @@ async def main():
                         "-movflags", "+faststart", str(OUT)], check=True)
         print("frames", len(frames))
     finally:
+        for path in REPORTS:  # leave the library as it was
+            try:
+                urllib.request.urlopen(urllib.request.Request(f"{APP}/api/library/{Path(path).stem}", method="DELETE"), timeout=60)
+            except OSError:
+                pass
         chrome.terminate(); chrome.wait(timeout=10)
         shutil.rmtree(profile, ignore_errors=True)
 
