@@ -1,0 +1,21 @@
+{
+  "label": "vllm_top10",
+  "candidates": 10,
+  "cases": 100,
+  "listed": 65,
+  "right": 40,
+  "reports": 965,
+  "quotes_kept": 793,
+  "quotes_removed": 43,
+  "median_seconds": 70.05,
+  "vs_retrieval3": {
+    "only_new": 18,
+    "only_retrieval3": 19,
+    "p": 1.0
+  },
+  "vs_llama_team5": {
+    "only_new": 10,
+    "only_llama_team": 14,
+    "p": 0.5413
+  }
+}

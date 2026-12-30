@@ -2,11 +2,11 @@
   "cases": 10,
   "in5": 4,
   "retrieval3": 4,
-  "team": 2,
+  "team": 3,
   "reports": 50,
-  "cases_read": 91,
-  "quotes_kept": 29,
-  "quotes_removed": 85,
+  "cases_read": 139,
+  "quotes_kept": 61,
+  "quotes_removed": 4,
   "rejected": 0,
-  "median_seconds": 23.700000000000003
+  "median_seconds": 31.45
 }

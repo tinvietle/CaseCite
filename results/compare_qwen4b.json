@@ -1,0 +1,26 @@
+{
+  "model": "qwen4b",
+  "cases": 100,
+  "seed": 1,
+  "in_top5": 56,
+  "retrieval3": 41,
+  "single": 40,
+  "team": 44,
+  "compared_with_retrieval": {
+    "single": {
+      "only_single": 10,
+      "only_retrieval3": 11,
+      "p": 1.0
+    },
+    "team": {
+      "only_team": 13,
+      "only_retrieval3": 10,
+      "p": 0.6776
+    }
+  },
+  "team_vs_single": {
+    "only_team": 10,
+    "only_single": 6,
+    "p": 0.4545
+  }
+}

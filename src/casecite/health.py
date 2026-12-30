@@ -25,7 +25,8 @@ def llm() -> None:
     if LLM_API_KEY:  # hosted services have no /health
         fetch(f"{LLM_URL}/v1/models", {"Authorization": f"Bearer {LLM_API_KEY}"})
     else:
-        fetch(f"{LLM_URL}/health")
+        with urllib.request.urlopen(f"{LLM_URL}/health", timeout=5):  # llama serve sends JSON, vLLM nothing
+            pass
 
 
 def report(checks: dict) -> dict:

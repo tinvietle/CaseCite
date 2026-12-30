@@ -7,6 +7,7 @@ import hashlib
 import operator
 import random
 import re
+import string
 import time
 from itertools import combinations
 from typing import Annotated, TypedDict
@@ -24,26 +25,33 @@ from .explain import complete, parse, verified_findings
 MAX_TURNS = 4  # up to three reads, then finish
 
 SPECIALIST = """You gather evidence for a case-search tool. You do not diagnose. You are given one patient record and \
-one candidate disease, and you report how well that disease fits the patient, for a reporter who will compare it \
-with other candidates.
+one candidate disease. Read published case(s) of that disease to understand its typical features, then report how well \
+it fits the patient so a reporter can compare it with other candidates.
 
 On every turn, reply with one JSON object that calls one tool:
 - read_case(case_id): read one published case of your disease. It is about a different person.
-- finish(fits, against, summary): report on your candidate
+- finish(fits, against, summary): report on your candidate.
 
 Rules:
-1. Facts about the patient come only from the PATIENT RECORD, never from the cases.
-2. "fits" holds quotes copied word for word from the PATIENT RECORD that support your disease.
-3. "against" says what in the PATIENT RECORD does not fit your disease or is missing.
-4. "summary" is two sentences on how well the disease fits.
-5. Never state that the patient has a disease.
+1. Call read_case(case_id) at least once before calling finish(). Use the published case(s) only to learn what findings typically define your disease.
+2. Facts about the patient come ONLY from the PATIENT RECORD, never from the published cases.
+3. "fits": up to 3 short quotes copied word for word from the PATIENT RECORD that best support your disease (prefer specific, distinguishing findings over common ones like fever).
+4. "against": up to 3 concise points on what in the PATIENT RECORD contradicts your disease or what key expected finding (from the published case) is missing.
+5. "summary": two sentences on how well the disease fits—one on the strongest match, one on the main gap or contradiction.
+6. Never state that the patient has a disease.
 "thought" is one short sentence saying why you chose this tool."""
 
 REPORTER = """You compare reports for a case-search tool. You do not diagnose. Several assistants each studied one \
-candidate disease for the same patient. Their reports may be wrong, so check them against the PATIENT RECORD.
+candidate disease for the same patient. Their reports may be wrong or padded, so check them against the PATIENT RECORD.
+
+The candidates are not ranked. Their letters and the order they appear in say nothing about which is more likely, \
+so judge each one only by how well it fits the PATIENT RECORD.
+
+Do NOT count the number of items in "fits" or "against". One specific, distinguishing match outweighs several generic \
+symptoms (like fever, pain, or fatigue), and one clear contradiction can rule a candidate out.
 
 Reply with one JSON object:
-- "reason": two short sentences on which patient findings decide it
+- "reason": two short sentences naming the specific patient findings that separate the best matches from the rest
 - "keep": the letters of the three candidates that fit the patient record best. The order of the letters means nothing."""
 
 
@@ -60,14 +68,17 @@ def safe(text) -> str:
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", str(text or "").strip()) if s and not CLAIMS.search(s))
 
 
-def specialist_schema(unread: list[str]) -> dict:
+def specialist_schema(unread: list[str], must_read: bool = False) -> dict:
     def call(tool, **props):
         props = {"thought": {"type": "string", "maxLength": 200}, "tool": {"enum": [tool]}, **props}
         return {"type": "object", "properties": props, "required": list(props)}
 
     finish = call("finish", fits={"type": "array", "maxItems": 3, "items": {"type": "string", "maxLength": 150}},
-                  against={"type": "string", "maxLength": 250}, summary={"type": "string", "maxLength": 400})
-    return {"anyOf": [call("read_case", case_id={"enum": unread}), finish]} if unread else finish
+                  against={"type": "string", "maxLength": 900}, summary={"type": "string", "maxLength": 700})
+    if not unread:
+        return finish
+    read_case = call("read_case", case_id={"enum": unread})
+    return read_case if must_read else {"anyOf": [read_case, finish]}
 
 
 def specialist_prompt(record: str, disease: str, cases: list[dict], read: list[dict]) -> str:
@@ -91,7 +102,24 @@ def reporter_prompt(record: str, lettered: dict[str, dict]) -> str:
         f"CANDIDATE {letter}: {r['disease']}\nFits: {'; '.join(r['fits']) or 'nothing quoted'}\n"
         f"Does not fit: {r['against'] or 'nothing noted'}\nSummary: {r['summary'] or 'none'}"
         for letter, r in lettered.items())
-    return f"PATIENT RECORD:\n{record}\n\n{blocks}\n\nThe candidates are listed in random order."
+    return f"PATIENT RECORD:\n{record}\n\n{blocks}\n\nThe candidates are not ranked; they are listed in random order."
+
+
+def reporter_inputs(record: str, reports: list[dict], salt: str = "", shift: int = 0) -> tuple[str, dict, dict]:
+    """The reporter's prompt, its schema, and which report each letter stands for.
+
+    Reports are shuffled so the reporter cannot lean on retrieval's order. The same record and salt give the
+    same letters; another salt gives another order. "shift" rotates that order, so that over one full turn every
+    candidate has each letter once.
+    """
+    order = list(reports)
+    random.Random(hashlib.sha256((salt + record).encode()).digest()).shuffle(order)
+    order = order[shift:] + order[:shift]
+    lettered = dict(zip(string.ascii_uppercase, order))
+    trios = ["".join(t) for t in combinations(lettered, min(3, len(lettered)))]
+    schema = {"type": "object", "required": ["reason", "keep"],
+              "properties": {"reason": {"type": "string", "maxLength": 600}, "keep": {"enum": trios}}}
+    return reporter_prompt(record, lettered), schema, lettered
 
 
 def build(predictor, generate=complete):
@@ -125,16 +153,16 @@ def build(predictor, generate=complete):
         for turn in range(1, MAX_TURNS + 1):
             unread = [c["case_id"] for c in cases if c not in read] if turn < MAX_TURNS else []
             call = exchange(i, turn, SPECIALIST, specialist_prompt(record, candidate["disease"], cases, read),
-                            specialist_schema(unread))
+                            specialist_schema(unread, must_read=not read))
             if call.get("tool") == "read_case" and call.get("case_id") in unread:
                 case = next(c for c in cases if c["case_id"] == call["case_id"])
                 read.append(case)
                 note(i, phase="read", turn=turn, case_id=case["case_id"], text=case["text"])
-            elif call.get("tool") == "finish":
+            elif call.get("tool") == "finish" and (read or not cases):
                 break
             else:
-                note(i, phase="rejected", turn=turn, error="not an unread case or a finish call")
-        finished = call.get("tool") == "finish"
+                note(i, phase="rejected", turn=turn, error="not an unread case, or a finish before reading one")
+        finished = call.get("tool") == "finish" and bool(read or not cases)
         quotes, dropped = verified_findings([{"quote": q} for q in call.get("fits", [])] if finished else [], record)
         report = {"index": i, "disease": candidate["disease"], "class_key": candidate["class_key"],
                   "fits": [q["quote"] for q in quotes], "quotes_dropped": dropped,
@@ -146,14 +174,9 @@ def build(predictor, generate=complete):
 
     def reporter(state: State):
         reports = sorted(state["reports"], key=lambda r: r["index"])
-        # Shuffled so the reporter cannot lean on retrieval's order; the same record gets the same letters.
-        order = list(reports)
-        random.Random(hashlib.sha256(state["record"].encode()).digest()).shuffle(order)
-        lettered = dict(zip("ABCDE", order))
-        trios = ["".join(t) for t in combinations(lettered, min(3, len(lettered)))]
-        schema = {"type": "object", "required": ["reason", "keep"],
-                  "properties": {"reason": {"type": "string", "maxLength": 400}, "keep": {"enum": trios}}}
-        call = exchange("reporter", 1, REPORTER, reporter_prompt(state["record"], lettered), schema)
+        prompt, schema, lettered = reporter_inputs(state["record"], reports)
+        call = exchange("reporter", 1, REPORTER, prompt, schema)
+        trios = schema["properties"]["keep"]["enum"]
         keep = [lettered[x]["index"] for x in call["keep"]] if call.get("keep") in trios else []
         return {"answer": {"diseases": [r["disease"] for r in reports if r["index"] in keep],  # not ranked
                            "class_keys": [r["class_key"] for r in reports if r["index"] in keep],

@@ -12,7 +12,7 @@ from .store import CaseStore
 TOP = 5
 
 
-def candidates(hits: dict, params: Params, licenses: frozenset = frozenset()) -> list[dict]:
+def candidates(hits: dict, params: Params, licenses: frozenset = frozenset(), top: int = TOP) -> list[dict]:
     """The top diseases with their supporting cases, from the two ranked lists.
 
     With `licenses`, diseases are ranked on all cases, but only cases under those licences are returned.
@@ -31,7 +31,7 @@ def candidates(hits: dict, params: Params, licenses: frozenset = frozenset()) ->
         "retrieved": len(fused),
         # "rank" is the case's place among all retrieved cases. No score is shown: it is not a probability.
         "cases": [{**{k: c[k] for k in keys}, "rank": position[c["case_id"]]} for c in shown(r)],
-    } for r in rank_diseases(fused, params)[:TOP]]
+    } for r in rank_diseases(fused, params)[:top]]
 
 
 class Predictor:

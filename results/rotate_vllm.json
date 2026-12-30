@@ -1,0 +1,58 @@
+{
+  "label": "vllm",
+  "cases": 100,
+  "calls": 1000,
+  "old": {
+    "one_call": 47,
+    "rotated_majority": 45,
+    "each_turn": [
+      47,
+      46,
+      41,
+      45,
+      43
+    ],
+    "cases_with_a_tie": 43,
+    "picked_by_letter": {
+      "A": 0.41,
+      "B": 0.23,
+      "C": 0.76,
+      "D": 0.71,
+      "E": 0.88
+    },
+    "rotated_vs_one_call": {
+      "only_old_rotated": 5,
+      "only_old_single": 7,
+      "p": 0.7744
+    }
+  },
+  "new": {
+    "one_call": 44,
+    "rotated_majority": 48,
+    "each_turn": [
+      44,
+      43,
+      42,
+      48,
+      44
+    ],
+    "cases_with_a_tie": 41,
+    "picked_by_letter": {
+      "A": 0.37,
+      "B": 0.22,
+      "C": 0.75,
+      "D": 0.79,
+      "E": 0.85
+    },
+    "rotated_vs_one_call": {
+      "only_new_rotated": 8,
+      "only_new_single": 4,
+      "p": 0.3877
+    }
+  },
+  "rotated_new_vs_old": {
+    "only_new_rotated": 6,
+    "only_old_rotated": 3,
+    "p": 0.5078
+  }
+}

@@ -101,3 +101,55 @@ The `models` profile was run on a workstation (CPU containers, no saved vectors)
 Docker image with made-up cases and stand-in models (`tests/e2e/e2e.py`). It needs no data, models or keys, and it
 does not measure accuracy.
 
+## Qwen3.5-4B as the agent model
+Same 10 train cases, two runs, right disease among the three (4 reachable): single agent 2 and 2,
+multi-agent team 4 and 3. Retrieval's first three: 4. Too few cases to compare models.
+
+## Do the agents beat retrieval? (100 random train cases, Qwen3.5-4B, own paper hidden)
+`scripts/eval_compare.py`. Right specific disease among three: retrieval's first three 41, single agent 40, agent
+team 44; the right disease was among retrieval's five in 56. No difference is established (exact McNemar:
+single vs retrieval p=1.0, team vs retrieval p=0.68, team vs single p=0.45).
+
+
+## Five or ten candidates for the agent team (same 100 train cases, Qwen3.5-4B on vLLM, thinking off)
+`scripts/eval_multi_top.py`. Full-precision weights, vLLM 0.17.0, prefix caching, 8 cases at once.
+
+| | 5 candidates | 10 candidates |
+|---|---|---|
+| true disease among the candidates | 56 | 65 |
+| right among the team's three | 43 | 40 |
+
+No difference is established (exact McNemar p=0.71; against retrieval's first three, 41: p=0.84 and p=1.0).
+The llama.cpp Q4 team with 5 candidates scored 44, so the engine change moved little (p=1.0).
+Seen after the fact: of the 56 cases also listed among five, right answers fell from 43 to 33 with ten;
+of the 9 newly listed cases the team picked 7.
+
+## One reporter (A) or a majority of five (B), same specialist reports (100 train cases, Qwen3.5-4B, vLLM)
+`scripts/eval_vote.py`. Right disease among three: A 45, B 47 (only B right 5, only A 3, exact McNemar p=0.73).
+The five single runs scored 45, 49, 41, 41, 43. No case got the same three from all five runs.
+Cause, checked afterwards: a strong position bias. A candidate was picked in 37% of calls when lettered A, 24% as B,
+77% as C, 70% as D and 90% as E (unbiased: 60% each). Retrieval rank made little difference (54% to 67%).
+
+## Rotating the candidates, and telling the reporter they are not ranked (same saved reports)
+`scripts/eval_rotate.py`. Rotation: each candidate takes each letter once, majority of the five calls.
+
+| Right among three (100 cases) | one call | rotated majority |
+|---|---|---|
+| old prompt | 47 | 45 |
+| "candidates are not ranked" | 44 | 48 |
+
+No difference is established (all p >= 0.38). The new wording did not remove the position bias: picked as
+A 37%, B 22%, C 75%, D 79%, E 85%. The app uses the new wording with one call.
+
+## Rewritten specialist and reporter prompts (same 100 train cases, vLLM)
+Also in this run: a first read is required, `against` up to 900 characters (was 250), `summary` 700 (was 400).
+
+| | before | after |
+|---|---|---|
+| right, one reporter / majority of 5 | 45 / 47 | 41 / 42 |
+| copied quotes kept (500 reports) | 478 | 910 |
+| `against` cut off mid-sentence, roughly | 293 | 31 |
+| empty summaries | 25 | 6 |
+
+The score differences are within noise (paired McNemar p=0.45 and 0.27). Position bias remains (picked as A 48%,
+B 30%, C 79%, D 68%, E 75%). Several things changed together, so no effect can be assigned to one of them.

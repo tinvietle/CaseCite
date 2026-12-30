@@ -2,23 +2,23 @@
   "cases": 10,
   "in5": 4,
   "retrieval3": 4,
-  "agent": 3,
+  "agent": 2,
   "finished": 10,
   "stopped": {
-    "step limit": 2,
-    "model chose": 8
+    "step limit": 9,
+    "model chose": 1
   },
-  "tool_calls": 29,
+  "tool_calls": 48,
   "picks_per_case": 3,
   "accepted_tool_calls": {
-    "read_case": 29
+    "read_case": 48
   },
   "rejected_calls": 0,
-  "quotes_removed": 24,
-  "sentences_removed": 8,
-  "median_seconds": 9.2,
+  "quotes_removed": 1,
+  "sentences_removed": 1,
+  "median_seconds": 11.55,
   "model": "llama serve default",
-  "model_calls": 39,
+  "model_calls": 58,
   "median_call_seconds": 1.6,
-  "slowest_call_seconds": 4.6
+  "slowest_call_seconds": 3.4
 }

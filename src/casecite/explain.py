@@ -4,6 +4,7 @@ The model cannot add or reorder diseases. A finding is kept only if its quote re
 """
 import json
 import re
+import time
 import urllib.request
 
 from .config import LLM_API_KEY, LLM_MODEL, LLM_URL, OLLAMA_URL
@@ -53,9 +54,22 @@ def messages(prompt: str, system: str) -> list[dict]:
     return ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
 
 
+def send(request: urllib.request.Request, attempts: int = 3) -> dict:
+    """One model call. A dropped connection is tried again; errors and timeouts are not."""
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                return json.load(response)
+        except ConnectionError as error:  # includes "remote end closed connection without response"
+            if attempt == attempts - 1:
+                raise
+            print(f"model connection dropped ({type(error).__name__}), trying again", flush=True)
+            time.sleep(1 + attempt)
+
+
 def complete(prompt: str, schema: dict = SCHEMA, url: str = LLM_URL, system: str = "") -> str:
     payload = {
-        "messages": messages(prompt, system), "temperature": 0.1, "max_tokens": 500,
+        "messages": messages(prompt, system), "temperature": 0.1, "max_tokens": 1000,
         "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}},
     }
     headers = {"Content-Type": "application/json"}
@@ -66,8 +80,7 @@ def complete(prompt: str, schema: dict = SCHEMA, url: str = LLM_URL, system: str
     else:
         payload["chat_template_kwargs"] = {"enable_thinking": False}  # a llama serve extension
     request = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(payload).encode(), headers)
-    with urllib.request.urlopen(request, timeout=300) as response:
-        answer = json.load(response)
+    answer = send(request)
     reply = Reply(answer["choices"][0]["message"]["content"])
     reply.usage = {k: v for k, v in answer.get("usage", {}).items() if k in ("prompt_tokens", "completion_tokens")}
     return reply

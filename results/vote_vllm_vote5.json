@@ -1,0 +1,22 @@
+{
+  "label": "vllm_vote5",
+  "cases": 100,
+  "runs": 5,
+  "listed": 56,
+  "A_one_reporter": 45,
+  "B_majority": 47,
+  "B_vs_A": {
+    "only_B": 5,
+    "only_A": 3,
+    "p": 0.7266
+  },
+  "cases_where_all_runs_agree": 0,
+  "cases_with_a_tie": 40,
+  "right_per_single_run": [
+    45,
+    49,
+    41,
+    41,
+    43
+  ]
+}

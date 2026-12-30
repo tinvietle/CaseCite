@@ -1,0 +1,22 @@
+{
+  "label": "vllm_prompt2",
+  "cases": 100,
+  "runs": 5,
+  "listed": 56,
+  "A_one_reporter": 41,
+  "B_majority": 42,
+  "B_vs_A": {
+    "only_B": 5,
+    "only_A": 4,
+    "p": 1.0
+  },
+  "cases_where_all_runs_agree": 0,
+  "cases_with_a_tie": 34,
+  "right_per_single_run": [
+    41,
+    45,
+    42,
+    39,
+    44
+  ]
+}

@@ -15,9 +15,9 @@ def run(reporter_reply):
     def generate(prompt, schema, system=""):
         if system == multi.REPORTER:
             return json.dumps(reporter_reply)
-        options = schema.get("anyOf", [schema])
-        if len(options) == 2:
-            return json.dumps({"tool": "read_case", "case_id": options[0]["properties"]["case_id"]["enum"][0]})
+        first = schema.get("anyOf", [schema])[0]["properties"]
+        if "case_id" in first and "CASES YOU HAVE READ:\nnone yet" in prompt:
+            return json.dumps({"tool": "read_case", "case_id": first["case_id"]["enum"][0]})
         return json.dumps({"tool": "finish", "fits": ["hematocrit 45%", "invented quote"], "against": "No rash.",
                            "summary": "Platelets are low. The patient has dengue."})
 
@@ -40,3 +40,23 @@ def test_specialist_sees_only_its_own_disease():
 
 def test_unreadable_reporter_gives_no_picks():
     assert run({"keep": "AAA"})[-1]["diseases"] == []
+
+
+def test_reporter_handles_ten_candidates():
+    class Ten(FakePredictor):
+        def predict(self, fields):
+            return [{"class_key": f"G||D{i}", "disease": f"D{i}", "cases": []} for i in range(10)]
+
+    def generate(prompt, schema, system=""):
+        if system == multi.REPORTER:
+            assert len(schema["properties"]["keep"]["enum"]) == 120 and "CANDIDATE J:" in prompt
+            return json.dumps({"keep": "HIJ", "reason": ""})
+        return json.dumps({"tool": "finish", "fits": [], "against": "", "summary": ""})
+
+    events = list(multi.events(multi.build(Ten(), generate), FIELDS))
+    assert len([e for e in events if e.get("phase") == "report"]) == 10 and len(events[-1]["diseases"]) == 3
+
+
+def test_a_specialist_cannot_finish_before_reading():
+    assert multi.specialist_schema(["a"], must_read=True)["properties"]["tool"] == {"enum": ["read_case"]}
+    assert "anyOf" in multi.specialist_schema(["a"])
