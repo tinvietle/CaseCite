@@ -1,7 +1,3 @@
-
-
-https://github.com/user-attachments/assets/916b427c-342f-426a-a723-dec2ba40895d
-
 <div align="center">
 
 <img src="docs/images/banner.svg" alt="CaseCite: every suggestion, backed by published cases" width="100%">
