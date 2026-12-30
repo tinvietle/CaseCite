@@ -96,3 +96,8 @@ Docker volume; with no saved vectors it embeds all 2,748 cases, which is slow wi
 The `models` profile was run on a workstation (CPU containers, no saved vectors): the first index build took
 61 min; then search 3.6 s, one explanation 12 s, the multi-agent run 101 s.
 
+## CI
+`.github/workflows/ci.yml` runs on every push to `main` and on pull requests: unit tests and script syntax, then the
+Docker image with made-up cases and stand-in models (`tests/e2e/e2e.py`). It needs no data, models or keys, and it
+does not measure accuracy.
+
