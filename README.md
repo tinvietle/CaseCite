@@ -23,7 +23,7 @@ with every quote checked against the record.
 
 ## 🎬 Demo
 
-https://github.com/user-attachments/assets/e1c6b98a-865f-4e5b-bdc8-f560fb42b3eb
+https://github.com/user-attachments/assets/44b06ed0-c4f4-44e2-810b-25592fa6be02
 
 ## ✨ Features
 
