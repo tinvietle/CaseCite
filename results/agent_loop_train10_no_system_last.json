@@ -1,0 +1,27 @@
+{
+  "cases": 10,
+  "in5": 4,
+  "retrieval3": 4,
+  "agent": 2,
+  "finished": 10,
+  "stopped": {
+    "model chose": 2,
+    "step limit": 5,
+    "nothing new": 3
+  },
+  "tool_calls": 42,
+  "picks_per_case": 1.8,
+  "accepted_tool_calls": {
+    "search_cases": 10,
+    "compare": 7,
+    "read_case": 6
+  },
+  "rejected_calls": 19,
+  "quotes_removed": 13,
+  "sentences_removed": 1,
+  "median_seconds": 19.75,
+  "model": "llama serve default",
+  "model_calls": 52,
+  "median_call_seconds": 3.0,
+  "slowest_call_seconds": 8.4
+}

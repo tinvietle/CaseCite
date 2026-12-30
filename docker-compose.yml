@@ -1,0 +1,50 @@
+# `docker compose --profile models up` runs everything. Without the profile, only the database and the app
+# start, and the model servers are given by CASECITE_OLLAMA_URL and CASECITE_LLM_URL.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    ports:
+      - "127.0.0.1:${CASECITE_QDRANT_PORT:-6333}:6333"
+    volumes:
+      - ./qdrant_storage:/qdrant/storage
+
+  app:
+    build: .
+    depends_on:
+      - qdrant
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CASECITE_DATA_DIR: /cases
+      CASECITE_QDRANT_URL: http://qdrant:6333
+      CASECITE_OLLAMA_URL: ${CASECITE_OLLAMA_URL:-http://ollama:11434}
+      CASECITE_LLM_URL: ${CASECITE_LLM_URL:-http://llm:8090}
+      CASECITE_SHOW_LICENSES: ${CASECITE_SHOW_LICENSES:-}
+    ports:
+      - "127.0.0.1:${CASECITE_WEB_PORT:-8000}:8000"
+    volumes:
+      - ${CASECITE_CASES:-../split_rag_v5}:/cases:ro
+      # examples, map, saved vectors and agent traces; set CASECITE_DATA=./data to reuse a local folder
+      - ${CASECITE_DATA:-appdata}:/app/data
+    restart: on-failure
+
+  ollama:  # embeddings
+    image: ollama/ollama:latest
+    profiles: [models]
+    volumes:
+      - ollama-models:/root/.ollama
+
+  llm:  # explanations and agents
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: [models]
+    command: -hf unsloth/Qwen3.5-0.8B-GGUF:Q4_K_M --host 0.0.0.0 --port 8090 -c 16384 --reasoning off --no-mmproj
+    volumes:
+      - llm-models:/root/.cache
+    healthcheck:  # the image checks port 8080 by default; we serve on 8090
+      test: ["CMD", "curl", "-f", "http://localhost:8090/health"]
+
+volumes:
+  appdata:
+  ollama-models:
+  llm-models:

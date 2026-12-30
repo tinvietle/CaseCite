@@ -1,0 +1,12 @@
+{
+  "cases": 10,
+  "in5": 4,
+  "retrieval3": 4,
+  "team": 2,
+  "reports": 50,
+  "cases_read": 87,
+  "quotes_kept": 36,
+  "quotes_removed": 77,
+  "rejected": 0,
+  "median_seconds": 23.6
+}

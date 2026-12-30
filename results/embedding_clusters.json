@@ -1,0 +1,288 @@
+{
+ "k": 10,
+ "overall": {
+  "group": 0.279,
+  "class_key": 0.172
+ },
+ "compare": {
+  "Specific disease": {
+   "share": 0.172,
+   "chance": 0.006,
+   "lift": 0.167
+  },
+  "Broad disease group": {
+   "share": 0.279,
+   "chance": 0.021,
+   "lift": 0.264
+  },
+  "Body site": {
+   "share": 0.531,
+   "chance": 0.116,
+   "lift": 0.47
+  },
+  "Body site, wrong-disease neighbours only": {
+   "share": 0.524,
+   "chance": 0.113,
+   "lift": 0.464
+  }
+ },
+ "sites": {
+  "Abdomen and liver": 450,
+  "Bone and joint": 245,
+  "Ear, nose, throat and neck": 160,
+  "Eye": 249,
+  "Heart and vessels": 99,
+  "Lung and chest": 450,
+  "Nervous system": 348,
+  "No clear site": 295,
+  "Skin and soft tissue": 284,
+  "Urinary and genital": 168
+ },
+ "groups": [
+  {
+   "name": "Condyloma acuminatum",
+   "cases": 48,
+   "purity": 0.673
+  },
+  {
+   "name": "Keratitis",
+   "cases": 48,
+   "purity": 0.66
+  },
+  {
+   "name": "Dirofilariasis",
+   "cases": 72,
+   "purity": 0.564
+  },
+  {
+   "name": "Leprosy",
+   "cases": 64,
+   "purity": 0.536
+  },
+  {
+   "name": "Septic arthritis",
+   "cases": 56,
+   "purity": 0.527
+  },
+  {
+   "name": "Monkeypox (mpox)",
+   "cases": 40,
+   "purity": 0.525
+  },
+  {
+   "name": "Upper respiratory & ENT infection",
+   "cases": 56,
+   "purity": 0.525
+  },
+  {
+   "name": "Endocarditis",
+   "cases": 80,
+   "purity": 0.469
+  },
+  {
+   "name": "Echinococcosis",
+   "cases": 80,
+   "purity": 0.424
+  },
+  {
+   "name": "Infectious disease of abdomen",
+   "cases": 48,
+   "purity": 0.421
+  },
+  {
+   "name": "Scabies",
+   "cases": 48,
+   "purity": 0.408
+  },
+  {
+   "name": "Leishmaniasis",
+   "cases": 68,
+   "purity": 0.374
+  },
+  {
+   "name": "Urinary tract infection",
+   "cases": 52,
+   "purity": 0.373
+  },
+  {
+   "name": "Cysticercosis (incl. neuro)",
+   "cases": 52,
+   "purity": 0.346
+  },
+  {
+   "name": "Eye infection",
+   "cases": 48,
+   "purity": 0.344
+  },
+  {
+   "name": "Zika virus infection",
+   "cases": 36,
+   "purity": 0.339
+  },
+  {
+   "name": "Hepatitis",
+   "cases": 36,
+   "purity": 0.336
+  },
+  {
+   "name": "Melioidosis",
+   "cases": 60,
+   "purity": 0.297
+  },
+  {
+   "name": "Tick-borne infection",
+   "cases": 80,
+   "purity": 0.281
+  },
+  {
+   "name": "Lymphatic filariasis",
+   "cases": 36,
+   "purity": 0.275
+  },
+  {
+   "name": "Malaria",
+   "cases": 52,
+   "purity": 0.267
+  },
+  {
+   "name": "Scrub typhus",
+   "cases": 60,
+   "purity": 0.265
+  },
+  {
+   "name": "Soft tissue infection",
+   "cases": 56,
+   "purity": 0.245
+  },
+  {
+   "name": "Empyema",
+   "cases": 44,
+   "purity": 0.241
+  },
+  {
+   "name": "Osteomyelitis",
+   "cases": 68,
+   "purity": 0.237
+  },
+  {
+   "name": "COVID-19",
+   "cases": 80,
+   "purity": 0.233
+  },
+  {
+   "name": "Pneumonia",
+   "cases": 48,
+   "purity": 0.233
+  },
+  {
+   "name": "Leptospirosis",
+   "cases": 44,
+   "purity": 0.232
+  },
+  {
+   "name": "Toxoplasmosis",
+   "cases": 52,
+   "purity": 0.21
+  },
+  {
+   "name": "Strongyloidiasis",
+   "cases": 40,
+   "purity": 0.205
+  },
+  {
+   "name": "Meningitis",
+   "cases": 56,
+   "purity": 0.195
+  },
+  {
+   "name": "Encephalitis",
+   "cases": 48,
+   "purity": 0.194
+  },
+  {
+   "name": "Myiasis",
+   "cases": 48,
+   "purity": 0.194
+  },
+  {
+   "name": "Mycobacterial infection (non-TB, non-leprosy)",
+   "cases": 80,
+   "purity": 0.177
+  },
+  {
+   "name": "Abscess",
+   "cases": 76,
+   "purity": 0.171
+  },
+  {
+   "name": "Herpesvirus infection",
+   "cases": 72,
+   "purity": 0.171
+  },
+  {
+   "name": "Nocardiosis",
+   "cases": 60,
+   "purity": 0.165
+  },
+  {
+   "name": "Schistosomiasis",
+   "cases": 36,
+   "purity": 0.161
+  },
+  {
+   "name": "Syphilis",
+   "cases": 72,
+   "purity": 0.157
+  },
+  {
+   "name": "Dengue",
+   "cases": 60,
+   "purity": 0.148
+  },
+  {
+   "name": "Tuberculosis",
+   "cases": 80,
+   "purity": 0.148
+  },
+  {
+   "name": "HIV infection",
+   "cases": 32,
+   "purity": 0.138
+  },
+  {
+   "name": "Actinomycosis",
+   "cases": 48,
+   "purity": 0.119
+  },
+  {
+   "name": "Brucellosis",
+   "cases": 56,
+   "purity": 0.1
+  },
+  {
+   "name": "Influenza",
+   "cases": 40,
+   "purity": 0.092
+  },
+  {
+   "name": "Sepsis",
+   "cases": 56,
+   "purity": 0.086
+  },
+  {
+   "name": "Epstein-Barr virus infection",
+   "cases": 48,
+   "purity": 0.083
+  },
+  {
+   "name": "Cytomegalovirus infection",
+   "cases": 48,
+   "purity": 0.079
+  },
+  {
+   "name": "Fungal infection",
+   "cases": 80,
+   "purity": 0.07
+  }
+ ]
+}

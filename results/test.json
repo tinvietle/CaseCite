@@ -1,0 +1,63 @@
+{
+  "queries": 687,
+  "classes": 253,
+  "methods": {
+    "bm25": {
+      "metrics": {
+        "specific@1": 33.6,
+        "specific@3": 52.8,
+        "specific@5": 61.4,
+        "specific@10": 71.9,
+        "broad@1": 49.3,
+        "broad@3": 69.1,
+        "broad@5": 78.6,
+        "broad@10": 89.4
+      },
+      "macro_specific@5": 50.5,
+      "params": {
+        "dense_weight": 0.0,
+        "rrf_k": 10,
+        "n_cases": 100,
+        "per_disease": 5
+      }
+    },
+    "dense": {
+      "metrics": {
+        "specific@1": 35.7,
+        "specific@3": 56.2,
+        "specific@5": 65.5,
+        "specific@10": 75.7,
+        "broad@1": 50.1,
+        "broad@3": 71.5,
+        "broad@5": 80.9,
+        "broad@10": 89.4
+      },
+      "macro_specific@5": 57.0,
+      "params": {
+        "dense_weight": 1.0,
+        "rrf_k": 10,
+        "n_cases": 100,
+        "per_disease": 3
+      }
+    },
+    "hybrid": {
+      "metrics": {
+        "specific@1": 39.0,
+        "specific@3": 59.0,
+        "specific@5": 66.8,
+        "specific@10": 79.5,
+        "broad@1": 54.9,
+        "broad@3": 72.8,
+        "broad@5": 82.7,
+        "broad@10": 92.0
+      },
+      "macro_specific@5": 58.0,
+      "params": {
+        "dense_weight": 0.6,
+        "rrf_k": 10,
+        "n_cases": 100,
+        "per_disease": 3
+      }
+    }
+  }
+}

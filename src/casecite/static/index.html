@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CaseCite — case evidence for disease predictions</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">C”</span><div><h1>CaseCite</h1><p>Every suggestion, backed by published cases.</p></div></div>
+  <span class="notice">Research demo · not a medical diagnosis</span>
+</header>
+<p id="health" hidden></p>
+<nav class="tabs">
+  <button type="button" class="tab on" data-tab="search">Search</button>
+  <button type="button" class="tab" data-tab="map">Embedding map</button>
+  <button type="button" class="tab" data-tab="trace">Agent</button>
+  <button type="button" class="tab" data-tab="multi">Multi-agent</button>
+</nav>
+<section id="map" hidden>
+  <div class="panel toolbar">
+    <label for="dims">View</label>
+    <select id="dims"><option value="2">2D</option><option value="3">3D (drag to rotate)</option></select>
+    <label for="colourby">Colour by</label>
+    <select id="colourby"><option value="group">Disease group</option><option value="site">Body site</option></select>
+    <label for="group">Highlight a disease group</label>
+    <select id="group"><option value="">All groups</option></select>
+    <button type="button" class="why" id="locate">Place the record from the Search tab</button>
+    <button type="button" class="why" id="reset">Reset view</button>
+    <span class="note" id="mapnote">Loading the map…</span>
+  </div>
+  <div class="mapgrid">
+    <div class="panel stage"><canvas id="canvas" aria-label="Map of case embeddings"></canvas><div id="tip" hidden></div></div>
+    <aside class="panel" id="side"></aside>
+  </div>
+</section>
+<section id="trace" hidden>
+  <div class="panel toolbar">
+    <label for="record">Record</label>
+    <select id="record"><option value="">The record on the Search tab</option></select>
+    <button type="button" class="why" id="go">Run the agent</button>
+    <span class="note" id="tracenote">Every message between the program and the model appears below.</span>
+  </div>
+  <ol class="panel flow" id="flow"></ol>
+  <div id="chat"></div>
+</section>
+<section id="multi" hidden>
+  <div class="panel toolbar">
+    <label for="mrecord">Record</label>
+    <select id="mrecord"><option value="">The record on the Search tab</option></select>
+    <button type="button" class="why" id="mgo">Run the agents</button>
+    <span class="note" id="mnote">One agent studies each candidate, then a reporter picks three.</span>
+  </div>
+  <div id="team"></div>
+  <div id="report"></div>
+</section>
+<main id="search">
+  <section class="input">
+    <h2>Patient record</h2>
+    <p class="sub">Start from a published example, or type your own.</p>
+    <div id="examples" class="examples"></div>
+    <form id="form">
+      <div id="fields"></div>
+      <div class="actions">
+        <button type="submit" class="primary" id="run">Find similar cases</button>
+        <button type="button" class="ghost" id="clear">Clear</button>
+      </div>
+      <p class="privacy">Do not enter real patient information.</p>
+    </form>
+  </section>
+  <section class="output" aria-live="polite">
+    <div id="status" class="empty">
+      <h2>Five candidates will appear here</h2>
+      <p>CaseCite searches 2,748 published case reports by meaning and by exact words, then ranks the diseases found.</p>
+    </div>
+    <div id="truth" hidden></div>
+    <div id="verdict" hidden></div>
+    <div id="agent" hidden></div>
+    <ol id="results"></ol>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+<script src="/static/map.js"></script>
+<script src="/static/trace.js"></script>
+<script src="/static/multi.js"></script>
+</body>
+</html>

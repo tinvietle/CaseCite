@@ -1,0 +1,16 @@
+{
+  "cases": 10,
+  "in5": 4,
+  "retrieval3": 4,
+  "agent": 4,
+  "finished": 10,
+  "picks_per_case": 2.3,
+  "accepted_tool_calls": {
+    "search_cases": 12,
+    "compare": 4
+  },
+  "rejected_calls": 34,
+  "quotes_removed": 7,
+  "sentences_removed": 2,
+  "median_seconds": 16.0
+}

@@ -1,0 +1,56 @@
+{
+ "calls": 60,
+ "repeats": 32,
+ "max_completion": 411,
+ "max_prompt": 1342,
+ "variants": {
+  "unchanged": {
+   "repeat": 27,
+   "new tool call": 5,
+   "finish": 0,
+   "unreadable": 0
+  },
+  "output limit 2000": {
+   "repeat": 30,
+   "new tool call": 2,
+   "finish": 0,
+   "unreadable": 0
+  },
+  "temperature 0.8": {
+   "repeat": 15,
+   "new tool call": 17,
+   "finish": 0,
+   "unreadable": 0
+  },
+  "prompt says to finish": {
+   "repeat": 32,
+   "new tool call": 0,
+   "finish": 0,
+   "unreadable": 0
+  },
+  "finish listed first": {
+   "repeat": 28,
+   "new tool call": 4,
+   "finish": 0,
+   "unreadable": 0
+  },
+  "used tools removed": {
+   "repeat": 0,
+   "new tool call": 31,
+   "finish": 1,
+   "unreadable": 0
+  },
+  "unchanged, again": {
+   "repeat": 31,
+   "new tool call": 1,
+   "finish": 0,
+   "unreadable": 0
+  },
+  "output limit 2000, again": {
+   "repeat": 26,
+   "new tool call": 6,
+   "finish": 0,
+   "unreadable": 0
+  }
+ }
+}

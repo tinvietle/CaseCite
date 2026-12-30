@@ -1,0 +1,21 @@
+{
+  "cases": 10,
+  "in5": 4,
+  "retrieval3": 4,
+  "agent": 2,
+  "finished": 10,
+  "picks_per_case": 2.8,
+  "accepted_tool_calls": {
+    "search_cases": 16,
+    "compare": 12,
+    "read_case": 2
+  },
+  "rejected_calls": 20,
+  "quotes_removed": 2,
+  "sentences_removed": 2,
+  "median_seconds": 91.25,
+  "model": "gemma4:e2b",
+  "model_calls": 60,
+  "median_call_seconds": 14.2,
+  "slowest_call_seconds": 18.8
+}

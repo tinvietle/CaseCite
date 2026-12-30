@@ -1,0 +1,9 @@
+# Send only what the image needs; keys, data and local environments stay out.
+*
+!requirements.lock
+!pyproject.toml
+!README.md
+!src
+!scripts
+!results/train_cv.json
+**/__pycache__

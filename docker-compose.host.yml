@@ -1,0 +1,12 @@
+# Linux only: use model servers reachable on this machine (a local Ollama, or an SSH tunnel).
+#   docker compose -f docker-compose.yml -f docker-compose.host.yml up
+services:
+  app:
+    network_mode: host
+    ports: !reset []
+    environment:
+      CASECITE_QDRANT_URL: http://127.0.0.1:6333
+      CASECITE_OLLAMA_URL: ${CASECITE_OLLAMA_URL:-http://127.0.0.1:11434}
+      CASECITE_LLM_URL: ${CASECITE_LLM_URL:-http://127.0.0.1:8090}
+      CASECITE_HOST: 127.0.0.1
+      CASECITE_PORT: ${CASECITE_PORT:-8000}
