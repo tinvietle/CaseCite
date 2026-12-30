@@ -1,155 +1,185 @@
-# CaseCite
+<div align="center">
 
-Supporting case evidence for disease predictions: given a structured patient record, retrieve similar
-published cases (dense + BM25) and rank five candidate diseases, each with the cases behind it.
+<img src="docs/images/banner.svg" alt="CaseCite: every suggestion, backed by published cases" width="100%">
 
-**Research demo. Not a medical diagnosis tool.**
+[![CI](https://github.com/tinvietle/CaseCite/actions/workflows/ci.yml/badge.svg)](https://github.com/tinvietle/CaseCite/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Qdrant-hybrid%20search-DC244C)
+![LangGraph](https://img.shields.io/badge/LangGraph-agents-1C3C3C)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/code-MIT-green)
 
-## How it works
-- One case = one point in Qdrant: a dense vector (`qwen3-embedding:0.6b` via Ollama) and a BM25 sparse vector.
-- Only the diagnosis-blind `structured_fields` are searched. Labels, titles and links are payload.
-- The two ranked lists are merged with weighted reciprocal rank fusion, then grouped by disease.
+[Demo](#-demo) · [Features](#-features) · [How it works](#-how-it-works) · [Quick start](#-quick-start) · [Results](#-results) · [Limitations](#-limitations)
 
-## Run
-Needs Docker, [uv](https://docs.astral.sh/uv/) and Ollama with `qwen3-embedding:0.6b` pulled.
-The case data is not in this repository; it is read from `../split_rag_v5` (`CASECITE_DATA_DIR`).
+</div>
+
+Give CaseCite a structured patient record. It retrieves similar **published case reports**, ranks **five candidate
+diseases**, and shows the cases behind each one. Small open models then explain, and argue about, those candidates,
+with every quote checked against the record.
+
+> [!WARNING]
+> CaseCite is a research demo. It is **not** a medical diagnosis tool. Do not enter real patient information.
+
+## 🎬 Demo
+
+<!-- Drag casecite-demo-voice.mp4 onto this line in GitHub's web editor. -->
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🔎 **Hybrid retrieval** | Dense (`qwen3-embedding:0.6b`) and sparse (BM25) search in Qdrant, merged by weighted reciprocal rank fusion |
+| 🧾 **Evidence, not verdicts** | Five diseases, each with supporting cases, links and licences |
+| ✅ **Checked quotes** | A quote is shown only if it appears in the patient record |
+| 🤖 **Investigating agent** | A LangGraph loop with two tools, `read_case` and `finish`; every message is visible |
+| 👥 **Multi-agent team** | One specialist per candidate, in parallel, then a reporter that keeps three |
+| 🗺️ **Embedding map** | 2D and 3D view of all indexed cases, with your record placed among them |
+| 🖥️ **Runs locally** | Open models through Ollama and llama.cpp (vLLM for batch runs); no paid API needed |
+| 📦 **Shipped** | Docker Compose, health checks, CI with an end-to-end test, deployed once on AWS EC2 |
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+    R([Patient record]) --> D[Dense search<br/>qwen3-embedding]
+    R --> S[Sparse search<br/>BM25]
+    D --> F{{Rank fusion<br/>0.6 dense}}
+    S --> F
+    F --> G[Top 5 diseases<br/>+ their cases]
+    G --> E[Explain<br/>checked quotes]
+    G --> A[Single agent<br/>read_case / finish]
+    G --> M1[Specialist 1]
+    G --> M2[Specialist ...]
+    G --> M5[Specialist 5]
+    M1 --> P[Reporter<br/>keeps three]
+    M2 --> P
+    M5 --> P
+```
+
+- **One case is one point.** Only its diagnosis-blind `structured_fields` are embedded and searched; labels, titles
+  and links are stored beside it.
+- **Code decides what counts.** Retrieval picks the five diseases. Models can explain them or narrow them to three, but
+  cannot add one.
+- **Guardrails are code too:** step limits, a JSON schema for every tool call, quote checking, and removal of
+  sentences that state a diagnosis as fact.
+
+## 📸 Screenshots
+
+| Search | Embedding map |
+|---|---|
+| <img src="docs/images/search.png" alt="Five candidate diseases with checked quotes"> | <img src="docs/images/map.png" alt="Map of case embeddings"> |
+| **Single agent** | **Multi-agent** |
+| <img src="docs/images/agent.png" alt="Agent turns shown left to right"> | <img src="docs/images/multi-agent.png" alt="Five specialists and a reporter"> |
+
+## 🚀 Quick start
+
+**Try the pipeline without any data or models.** The end-to-end test builds the image and runs it on invented cases
+with stand-in model servers (needs Docker and Python):
+
+```bash
+docker build -t casecite-app . && python3 tests/e2e/e2e.py
+```
+
+**Run it with real models.** The case data is not part of this repository (see [Data](#-data)). Put it in
+`../split_rag_v5`, or point `CASECITE_CASES` at it, then:
+
+```bash
+docker compose --profile models up        # database, app, embedding model and Qwen3.5-0.8B
+```
+
+Open http://127.0.0.1:8000. The first start downloads the models and indexes the cases, which is slow without a GPU.
+
+<details>
+<summary><b>Development setup, and using your own model servers</b></summary>
+
+Needs Docker, [uv](https://docs.astral.sh/uv/), Ollama with `qwen3-embedding:0.6b`, and `llama serve`.
 
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[dev]'
-docker compose up -d
+docker compose up -d qdrant
+./scripts/run_local.sh                    # starts llama serve, builds the index, serves the app
 .venv/bin/python -m pytest -q
-.venv/bin/python -u -m casecite.evaluate   # train only; writes results/train_cv.json
 ```
 
-Embeddings are cached in `data/vectors.sqlite`, so an interrupted evaluation can simply be run again.
+Settings are environment variables, listed in [`.env.example`](.env.example). `CASECITE_LLM_URL` accepts any
+OpenAI-compatible server that supports JSON-schema output, such as vLLM.
+</details>
 
-## Results (687 test cases, settings chosen on train, scored once on 2026-12-29)
-Hit@k in %. Specific = 253 `class_key` labels, broad = 49 groups. Exact label match.
+<details>
+<summary><b>Deploying on a server</b></summary>
 
-| Method | Specific @1 | @5 | @10 | Broad @1 | @5 | @10 |
+The app was deployed once on an AWS EC2 `c7i.xlarge`; the steps and measured timings are in
+[`deploy/aws.md`](deploy/aws.md).
+</details>
+
+## 📊 Results
+
+**Retrieval** on 687 held-out cases. Settings were chosen on the training set, and the test set was scored once.
+Hit@k in %, exact label match.
+
+| Method | Disease @1 | @5 | @10 | Group @1 | @5 | @10 |
 |---|---|---|---|---|---|---|
 | BM25 | 33.6 | 61.4 | 71.9 | 49.3 | 78.6 | 89.4 |
 | Dense | 35.7 | 65.5 | 75.7 | 50.1 | 80.9 | 89.4 |
-| Hybrid | 39.0 | 66.8 | 79.5 | 54.9 | 82.7 | 92.0 |
+| **Hybrid** | **39.0** | **66.8** | **79.5** | **54.9** | **82.7** | **92.0** |
 
-## Web app
-`./scripts/run_local.sh`, then open http://127.0.0.1:8000. It starts Qdrant, `llama serve` with Qwen3.5-0.8B
-(port 8090) and the API. Ollama must be running. On a 2 GB GPU the explanation model takes the GPU and the
-embedding model runs on CPU (a search takes about 10 s).
+*Disease: 253 specific labels. Group: 49 broad groups.*
 
-Explanations: the model never chooses diseases, and a quote is shown only if it is in the record.
-**The reasons it writes are not verified and are sometimes medically wrong.**
+**Do the agents beat retrieval?** Not measurably. Right disease among three, on the same 100 random training cases
+with each case's own paper hidden, Qwen3.5-4B:
 
-## Investigating agent (experimental)
-"Investigate" runs a LangGraph loop: the model picks `search_cases`, `compare`, `read_case` or `finish`; code
-checks the call, runs it and stops after 6 decisions. Guardrails keep the answer inside retrieval's five,
-drop quotes that are not in the record and remove sentences that state a diagnosis as fact.
-Every run is saved in `data/traces/`. For LangSmith, copy `.env.example` to `.env` and add your key.
-
-Repeat problem (10 train cases, Qwen 0.8B): no call reached the token limits. Hiding a just-rejected tool for one
-turn and forcing the end after two calls with nothing new cut rejections from 34 of 50 to 22 of 43 and 19 of 42
-(two runs). The right disease was picked in 2 of 4 reachable cases in both runs, against 4 in the earlier run.
-A system prompt (role, tools, rules) changed little: 22 of 46 and 23 of 48 calls rejected; right disease 4 and 1 of 4.
-
-**Current version: two tools.** `read_case` (unread cases only, each listed with a one-line preview) and `finish`.
-The earlier search and compare tools were removed; the notes above about them are history. On the same 10 cases,
-two runs: no rejected calls, the model chose to finish in all runs, right disease picked in 0 and 1 of 4 reachable.
-
-## Embedding map
-`uv pip install -e '.[map]' && python scripts/make_map.py` writes `data/map.json` for the second tab, and the
-per-group neighbour purity to `results/embedding_clusters.json`.
-
-Train cases, 10 nearest neighbours from other papers: same specific disease 17% (chance 1%), same broad group
-28% (chance 2%), same body site 53% (chance 12%). Among neighbours of the wrong group, 52% share the site
-(chance 11%). Body sites are keyword rules (`site.py`) on the embedded text, which inflates their agreement.
-
-## Ablation: second search over cause clues (train only, no gain)
-`scripts/ablate_two_search.py` adds a second list from exposures, history, medications, labs and other tests to
-the current search. Specific Hit@5: current 64.5; best clue arm 64.7 (48 cases gained, 42 lost, p = 0.60).
-Alone, clues reach 43.6 and presentation 56.6. Not adopted.
-
-## Status
-Done: index, hybrid search, disease ranking, evaluation, explanations, API, web page.
-To do: app Dockerfile, AWS deployment.
-
-`finish` must name exactly three different candidates (one of the 10 possible sets, letters shuffled). Same 10
-cases, two runs: right disease among the three in 4 and 3 of 4 reachable (3 of 5 at random would give about 2.4).
-An earlier attempt is void: an example "BDE" in the system prompt was copied in every case. No examples in prompts.
-
-## Multi-agent team
-`src/casecite/multi.py`: five specialists (one per candidate, own cases only, `read_case` / `finish`), then a
-reporter that sees the record and the five reports and picks exactly three. 10 train cases, two runs: right disease
-in the three 2 and 2 of 4 reachable (retrieval's first three: 4); 77 and 85 quotes removed against 36 and 29 kept.
-
-## Running it elsewhere
-- `python scripts/build.py` builds the index, examples and map; finished parts are skipped (`run_local.sh` calls it).
-- `GET /api/health`: database, embedding model, language model. 503 only when search cannot work.
-- Settings are environment variables, listed in `.env.example`.
-- Public site: set `CASECITE_SHOW_LICENSES="CC BY,CC0"`. Diseases are still ranked on all cases, but only
-  permitted text is shown or given to the models. On 300 train queries, 22% of disease cards then had no case.
-
-## Docker
-    docker compose --profile models up          # database, app and both models (about 3.8 GB of images first)
-    docker compose -f docker-compose.yml -f docker-compose.host.yml up     # Linux: your own model servers
-Cases are read from `../split_rag_v5` (change with `CASECITE_CASES`). The first start builds the index in Qdrant and a
-Docker volume; with no saved vectors it embeds all 2,748 cases, which is slow without a GPU.
-The `models` profile was run on a workstation (CPU containers, no saved vectors): the first index build took
-61 min; then search 3.6 s, one explanation 12 s, the multi-agent run 101 s.
-
-## CI
-`.github/workflows/ci.yml` runs on every push to `main` and on pull requests: unit tests and script syntax, then the
-Docker image with made-up cases and stand-in models (`tests/e2e/e2e.py`). It needs no data, models or keys, and it
-does not measure accuracy.
-
-## Qwen3.5-4B as the agent model
-Same 10 train cases, two runs, right disease among the three (4 reachable): single agent 2 and 2,
-multi-agent team 4 and 3. Retrieval's first three: 4. Too few cases to compare models.
-
-## Do the agents beat retrieval? (100 random train cases, Qwen3.5-4B, own paper hidden)
-`scripts/eval_compare.py`. Right specific disease among three: retrieval's first three 41, single agent 40, agent
-team 44; the right disease was among retrieval's five in 56. No difference is established (exact McNemar:
-single vs retrieval p=1.0, team vs retrieval p=0.68, team vs single p=0.45).
-
-
-## Five or ten candidates for the agent team (same 100 train cases, Qwen3.5-4B on vLLM, thinking off)
-`scripts/eval_multi_top.py`. Full-precision weights, vLLM 0.17.0, prefix caching, 8 cases at once.
-
-| | 5 candidates | 10 candidates |
+| Retrieval's first three | Single agent | Agent team |
 |---|---|---|
-| true disease among the candidates | 56 | 65 |
-| right among the team's three | 43 | 40 |
+| 41 | 40 | 44 |
 
-No difference is established (exact McNemar p=0.71; against retrieval's first three, 41: p=0.84 and p=1.0).
-The llama.cpp Q4 team with 5 candidates scored 44, so the engine change moved little (p=1.0).
-Seen after the fact: of the 56 cases also listed among five, right answers fell from 43 to 33 with ten;
-of the 9 newly listed cases the team picked 7.
+The true disease was among retrieval's five in 56 cases, so that was the most an agent could get. None of the
+differences is significant (exact McNemar, p ≥ 0.45).
 
-## One reporter (A) or a majority of five (B), same specialist reports (100 train cases, Qwen3.5-4B, vLLM)
-`scripts/eval_vote.py`. Right disease among three: A 45, B 47 (only B right 5, only A 3, exact McNemar p=0.73).
-The five single runs scored 45, 49, 41, 41, 43. No case got the same three from all five runs.
-Cause, checked afterwards: a strong position bias. A candidate was picked in 37% of calls when lettered A, 24% as B,
-77% as C, 70% as D and 90% as E (unbiased: 60% each). Retrieval rank made little difference (54% to 67%).
+**What the experiments showed**
 
-## Rotating the candidates, and telling the reporter they are not ranked (same saved reports)
-`scripts/eval_rotate.py`. Rotation: each candidate takes each letter once, majority of the five calls.
+- **Position bias.** The reporter picked a candidate in 90% of calls when it was listed last (E) and 24% when listed
+  second (B), against 60% expected. Telling it the list was not ranked did not fix this.
+- **More candidates did not help.** With ten instead of five, the true disease was listed more often (65 against 56)
+  but the team got fewer right (40 against 43).
+- **Order noise is large.** The same reporter on the same reports scored between 41 and 49 across five shuffles.
 
-| Right among three (100 cases) | one call | rotated majority |
-|---|---|---|
-| old prompt | 47 | 45 |
-| "candidates are not ranked" | 44 | 48 |
+Every experiment, including the ones that failed, is in [`docs/experiments.md`](docs/experiments.md).
 
-No difference is established (all p >= 0.38). The new wording did not remove the position bias: picked as
-A 37%, B 22%, C 75%, D 79%, E 85%. The app uses the new wording with one call.
+## ⚠️ Limitations
 
-## Rewritten specialist and reporter prompts (same 100 train cases, vLLM)
-Also in this run: a first read is required, `against` up to 900 characters (was 250), `summary` 700 (was 400).
+- The reasons the models write are **not verified** and are sometimes medically wrong. Only the quotes are checked.
+- A third of test cases do not have the right disease in the top five, so no later step can recover it.
+- Labels come from published case reports, which over-represent unusual presentations.
+- Some source records say testing was negative where the paper reports a positive result (17 of the 687 test cases).
+- It has not been evaluated by clinicians.
 
-| | before | after |
-|---|---|---|
-| right, one reporter / majority of 5 | 45 / 47 | 41 / 42 |
-| copied quotes kept (500 reports) | 478 | 910 |
-| `against` cut off mid-sentence, roughly | 293 | 31 |
-| empty summaries | 25 | 6 |
+## 📚 Data
 
-The score differences are within noise (paired McNemar p=0.45 and 0.27). Position bias remains (picked as A 48%,
-B 30%, C 79%, D 68%, E 75%). Several things changed together, so no effect can be assigned to one of them.
+The index is built from published case reports, which are **not** redistributed here. Each case is one JSON file at
+`<root>/<split>/<group>/<case_id>.json`, where `<split>` is `train` (indexed) or `test`:
+
+```json
+{
+  "case_id": "...", "pmcid": "...", "title": "...",
+  "article": {"link": "https://...", "license": "CC BY"},
+  "structured_fields": {"chief_complaint": "...", "lab_findings": "..."},
+  "predicted_disease": {"class_key": "...", "specific_label_for_encoder": "...", "group_disease": "..."}
+}
+```
+
+Each article keeps its own licence. `CASECITE_SHOW_LICENSES="CC BY,CC0"` limits which case text is shown.
+
+## 🗂️ Project layout
+
+```text
+src/casecite/   retrieval, explanations, agents, API and the web page
+scripts/        index building, evaluations, demo recording
+tests/          unit tests and the end-to-end test
+results/        result summaries
+deploy/         EC2 deployment notes
+```
+
+## 📄 License
+
+The code is released under the [MIT License](LICENSE). This does not cover the case reports.
