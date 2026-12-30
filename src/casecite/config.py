@@ -3,6 +3,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.getenv("CASECITE_DATA_DIR", ROOT.parent / "split_rag_v5"))
+# The folder the app indexes: uploads and structured cases. DATA_DIR only fills it on the first start.
+LIBRARY_DIR = Path(os.getenv("CASECITE_LIBRARY", ROOT / "data" / "library"))
+# The app has its own index, so uploads never reach the evaluation index ("cases-qwen").
+COLLECTION = "library-qwen"
 QDRANT_URL = os.getenv("CASECITE_QDRANT_URL", "http://127.0.0.1:6333")
 
 # Dense encoder, served by Ollama. The query instruction follows the Qwen3-Embedding model card.

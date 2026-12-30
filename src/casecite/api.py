@@ -1,6 +1,7 @@
 """HTTP API and web page.
 
-Records are not stored, except that each agent run saves its steps under data/traces/. A run is sent to
+Records typed for search are not stored, except that each agent run saves its steps under data/traces/.
+Files uploaded on the Library tab are stored in the case folder. A run is sent to
 LangSmith only when tracing is switched on AND the record is one of the published examples.
 """
 import json
@@ -20,9 +21,11 @@ from pydantic import BaseModel, Field, model_validator
 from . import agent, multi
 from . import explain as explainer
 from . import health
+from . import structure
 from .verify import verify
-from .config import ROOT
-from .data import FIELDS, record_text
+from .config import LIBRARY_DIR, ROOT
+from .data import FIELDS, record_text, to_case
+from .library import MAX_CHARS, Library
 from .service import Predictor
 
 STATIC = Path(__file__).parent / "static"
@@ -52,10 +55,16 @@ class ExplainRequest(Record):
     class_key: str = Field(max_length=300)
 
 
-def create_app(predictor=None, generate=explainer.complete, checks=None) -> FastAPI:
+class Upload(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    text: str = Field(max_length=MAX_CHARS)
+
+
+def create_app(predictor=None, generate=explainer.complete, checks=None, library=None) -> FastAPI:
     app = FastAPI(title="CaseCite", description="Supporting case evidence. Not a medical diagnosis tool.")
     predictor = predictor or Predictor()
 
+    library = library or Library(LIBRARY_DIR)
     checks = checks or {"database": lambda: health.database(predictor.store),
                         "embedding_model": health.embedder, "language_model": health.llm}
 
@@ -128,6 +137,55 @@ def create_app(predictor=None, generate=explainer.complete, checks=None) -> Fast
         names = {r["disease"]: r["class_key"] for r in results}
         answer = model(lambda: verify(text, [(r["disease"], explanation(text, r)) for r in results], generate))
         return {"keep": [names[n] for n in answer["keep"]], "reason": answer["reason"]}
+
+    def entry(case_id: str) -> dict:
+        try:
+            return library.read(case_id)
+        except KeyError:
+            raise HTTPException(404, "no such file")
+
+    @app.get("/api/library")
+    def library_list(q: str = "", limit: int = 200):
+        return library.listing(q, max(1, min(limit, 500)))
+
+    @app.get("/api/library/{case_id}")
+    def library_entry(case_id: str):
+        return entry(case_id)
+
+    @app.post("/api/library")
+    def upload(file: Upload):
+        try:
+            return {"id": library.add(file.name, file.text)}
+        except ValueError as error:
+            raise HTTPException(422, str(error))
+
+    @app.post("/api/library/{case_id}/convert")
+    def convert(case_id: str):
+        found = entry(case_id)
+        if not found["uploaded"]:
+            raise HTTPException(409, "only uploaded files can be converted")
+        try:
+            case = model(lambda: structure.convert(case_id, found["text"], library.labels(), generate))
+        except ValueError as error:
+            raise HTTPException(502, str(error))
+        try:  # index first, so a case is never saved as ready while search cannot see it
+            if case["predicted_disease"].get("class_key"):
+                predictor.add(to_case(case))
+            else:
+                predictor.remove(case_id)
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            raise HTTPException(503, "the embedding model is not available")
+        library.save(case)
+        done.clear()
+        return entry(case_id)
+
+    @app.delete("/api/library/{case_id}")
+    def library_delete(case_id: str):
+        entry(case_id)
+        predictor.remove(case_id)
+        library.delete(case_id)
+        done.clear()
+        return {"deleted": case_id}
 
     investigator = agent.build(predictor, generate)
 

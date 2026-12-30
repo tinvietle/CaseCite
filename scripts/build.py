@@ -8,9 +8,9 @@ import sys
 import time
 import urllib.request
 
-from casecite.config import DENSE_MODELS, OLLAMA_URL, ROOT
-from casecite.data import load_split
+from casecite.config import COLLECTION, DATA_DIR, DENSE_MODELS, LIBRARY_DIR, OLLAMA_URL, ROOT
 from casecite.embed import CachedEncoder
+from casecite.library import Library
 from casecite.store import CaseStore
 
 
@@ -43,17 +43,20 @@ def pull_embedding_model() -> None:
 def main() -> None:
     force = "--force" in sys.argv
     avg_len = json.loads((ROOT / "results" / "train_cv.json").read_text())["avg_len"]  # as tuned
-    train = load_split("train")
-    store = CaseStore("qwen", avg_len)
+    library = Library(LIBRARY_DIR)
+    if seeded := library.seed(DATA_DIR):
+        print(f"library: filled with {seeded} train cases from {DATA_DIR}")
+    cases = library.indexable()
+    store = CaseStore("qwen", avg_len, collection=COLLECTION)
     store.dense = CachedEncoder(store.dense, DENSE_MODELS["qwen"]["name"], ROOT / "data" / "vectors.sqlite")
     wait_for(store.client.get_collections)
     pull_embedding_model()
     have = store.client.count(store.collection).count if store.client.collection_exists(store.collection) else 0
-    if have == len(train) and not force:
+    if have == len(cases) and store.client.collection_exists(store.collection) and not force:
         print(f"index: up to date ({have} cases)")
     else:
-        print(f"index: building {len(train)} cases...", flush=True)
-        store.index(train)
+        print(f"index: building {len(cases)} cases...", flush=True)
+        store.index(cases)
         print("index: done")
     for name, script in (("examples", "make_examples.py"), ("map", "make_map.py")):
         if (ROOT / "data" / f"{name}.json").exists() and not force:

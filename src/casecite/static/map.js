@@ -175,6 +175,8 @@
     $("map").hidden = tab.dataset.tab !== "map";
     $("trace").hidden = tab.dataset.tab !== "trace";
     $("multi").hidden = tab.dataset.tab !== "multi";
+    $("library").hidden = tab.dataset.tab !== "library";
+    if (tab.dataset.tab === "library") refreshLibrary();
     if (tab.dataset.tab === "map") load();
   }));
 

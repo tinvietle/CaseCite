@@ -34,6 +34,7 @@ https://github.com/user-attachments/assets/e1c6b98a-865f-4e5b-bdc8-f560fb42b3eb
 | ✅ **Checked quotes** | A quote is shown only if it appears in the patient record |
 | 🤖 **Investigating agent** | A LangGraph loop with two tools, `read_case` and `finish`; every message is visible |
 | 👥 **Multi-agent team** | One specialist per candidate, in parallel, then a reporter that keeps three |
+| 📥 **Case library** | Drop in `.txt` case reports; a model turns each into a structured, diagnosis-hidden case and indexes it |
 | 🗺️ **Embedding map** | 2D and 3D view of all indexed cases, with your record placed among them |
 | 🖥️ **Runs locally** | Open models through Ollama and llama.cpp (vLLM for batch runs); no paid API needed |
 | 📦 **Shipped** | Docker Compose, health checks, CI with an end-to-end test, deployed once on AWS EC2 |
@@ -155,6 +156,14 @@ Every experiment, including the ones that failed, is in [`docs/experiments.md`](
 - It has not been evaluated by clinicians.
 
 ## 📚 Data
+
+The app indexes one folder, `data/library` (`CASECITE_LIBRARY`): `inputs/` holds uploaded text, `cases/` one structured
+JSON per case. On the first start it is filled once from a dataset's train cases, if there is one. The **Library** tab
+adds to it: the model reads the diagnosis, then rewrites the report into ten fields that must not reveal it. Small
+models get this wrong sometimes, so check each case against its original. The upload and delete buttons have no login;
+do not expose them publicly. Uploaded cases appear on the map only after `python scripts/build.py --force`.
+
+The evaluations read the dataset directly and use their own index, so uploads do not change any reported number.
 
 The index is built from published case reports, which are **not** redistributed here. Each case is one JSON file at
 `<root>/<split>/<group>/<case_id>.json`, where `<split>` is `train` (indexed) or `test`:

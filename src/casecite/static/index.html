@@ -17,6 +17,7 @@
   <button type="button" class="tab" data-tab="map">Embedding map</button>
   <button type="button" class="tab" data-tab="trace">Agent</button>
   <button type="button" class="tab" data-tab="multi">Multi-agent</button>
+  <button type="button" class="tab" data-tab="library">Library</button>
 </nav>
 <section id="map" hidden>
   <div class="panel toolbar">
@@ -60,6 +61,36 @@
   </div>
   <div class="panel" id="detail" hidden></div>
 </section>
+<section id="library" hidden>
+  <div class="libgrid">
+    <aside class="panel libside">
+      <label id="drop" for="files">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <b>Drop case reports here</b><span>.txt files, one or many · click to browse</span></label>
+      <input type="file" id="files" accept=".txt,text/plain" multiple hidden>
+      <button type="button" class="primary" id="convert" disabled>Convert new files</button>
+      <div id="libbar" hidden><i></i></div>
+      <p class="note" id="libnote" aria-live="polite"></p>
+      <input type="search" id="libfind" placeholder="Search by file name" aria-label="Search by file name">
+      <p class="libcount" id="libcount"></p>
+      <ul id="liblist"></ul>
+      <p class="privacy">Files are saved on this server. Do not upload real patient information.</p>
+    </aside>
+    <div class="libview">
+      <div class="panel libpane">
+        <div class="libhead"><span class="step">1</span><div><h2 id="libname">Original case</h2><p id="libsub">The report as written</p></div>
+          <button type="button" class="why" id="libone" hidden>Convert</button>
+          <button type="button" class="why danger" id="libdel" hidden>Delete</button></div>
+        <div id="liboriginal"></div>
+      </div>
+      <div class="panel libpane">
+        <div class="libhead"><span class="step two">2</span><div><h2>Structured case</h2><p>Ten fields, with the diagnosis hidden</p></div>
+          <span id="libdx"></span></div>
+        <div id="libcase"></div>
+      </div>
+    </div>
+  </div>
+</section>
 <main id="search">
   <section class="input">
     <h2>Patient record</h2>
@@ -89,5 +120,6 @@
 <script src="/static/map.js"></script>
 <script src="/static/trace.js"></script>
 <script src="/static/multi.js"></script>
+<script src="/static/library.js"></script>
 </body>
 </html>

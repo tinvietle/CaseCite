@@ -1,4 +1,5 @@
 """Qdrant index holding one dense and one BM25 sparse vector per case."""
+import uuid
 from dataclasses import asdict
 
 from fastembed import SparseTextEmbedding
@@ -10,31 +11,49 @@ from .embed import dense_encoder
 
 
 class CaseStore:
-    def __init__(self, dense: str, avg_len: float, url: str = QDRANT_URL):
+    def __init__(self, dense: str, avg_len: float, url: str = QDRANT_URL, collection: str = ""):
         self.spec = DENSE_MODELS[dense]
-        self.collection = f"cases-{dense}"
+        self.collection = collection or f"cases-{dense}"
         self.client = QdrantClient(url=url, timeout=60)
         self.dense = dense_encoder(self.spec)
         self.sparse = SparseTextEmbedding(SPARSE_MODEL, avg_len=avg_len)
 
-    def index(self, cases: list[Case]) -> None:
-        if self.client.collection_exists(self.collection):
-            self.client.delete_collection(self.collection)
+    def create(self) -> None:
         self.client.create_collection(
             self.collection,
             vectors_config={"dense": models.VectorParams(size=self.spec["size"], distance=models.Distance.COSINE)},
             sparse_vectors_config={"bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)},
         )
         self.client.create_payload_index(self.collection, "pmcid", models.PayloadSchemaType.KEYWORD)
+
+    def _points(self, cases: list[Case], ids: list) -> list:
         texts = [c.text for c in cases]
         dense = self.dense.embed([self.spec["doc_prefix"] + t for t in texts], batch_size=16)
         sparse = self.sparse.embed(texts)
-        points = [
-            models.PointStruct(id=i, payload=asdict(case), vector={
-                "dense": d.tolist(), "bm25": models.SparseVector(**s.as_object())})
-            for i, (case, d, s) in enumerate(zip(cases, dense, sparse))
-        ]
-        self.client.upload_points(self.collection, points, batch_size=128, wait=True)
+        return [models.PointStruct(id=i, payload=asdict(case), vector={
+            "dense": d.tolist(), "bm25": models.SparseVector(**s.as_object())})
+            for i, case, d, s in zip(ids, cases, dense, sparse)]
+
+    def index(self, cases: list[Case]) -> None:
+        if self.client.collection_exists(self.collection):
+            self.client.delete_collection(self.collection)
+        self.create()
+        if cases:
+            self.client.upload_points(self.collection, self._points(cases, list(range(len(cases)))),
+                                      batch_size=128, wait=True)
+
+    def add(self, case: Case) -> None:
+        """Index one case, replacing an earlier version of it."""
+        points = self._points([case], [str(uuid.uuid5(uuid.NAMESPACE_URL, case.case_id))])  # embed before removing
+        if not self.client.collection_exists(self.collection):
+            self.create()
+        self.remove(case.case_id)
+        self.client.upsert(self.collection, points, wait=True)
+
+    def remove(self, case_id: str) -> None:
+        if self.client.collection_exists(self.collection):
+            found = models.Filter(must=[models.FieldCondition(key="case_id", match=models.MatchValue(value=case_id))])
+            self.client.delete(self.collection, models.FilterSelector(filter=found), wait=True)
 
     def cases_of(self, class_key: str) -> list[dict]:
         """Every indexed case of one disease."""

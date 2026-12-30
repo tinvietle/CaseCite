@@ -3,7 +3,7 @@ import json
 from functools import lru_cache
 from itertools import islice
 
-from .config import ROOT, SHOW_LICENSES
+from .config import COLLECTION, ROOT, SHOW_LICENSES
 from .data import record_text
 from .evaluate import DEPTH
 from .retrieval import Params, fuse, rank_diseases
@@ -38,9 +38,17 @@ class Predictor:
     def __init__(self, store: CaseStore | None = None):
         tuned = json.loads((ROOT / "results" / "train_cv.json").read_text())
         self.params = Params(**tuned["models"]["qwen"]["best"]["hybrid"]["params"])
-        self.store = store or CaseStore("qwen", tuned["avg_len"])
+        self.store = store or CaseStore("qwen", tuned["avg_len"], collection=COLLECTION)
         # Embedding on CPU takes seconds, so "explain" reuses the search. Kept in memory only.
         self._search = lru_cache(maxsize=32)(lambda text: self.store.search(text, DEPTH))
+
+    def add(self, case) -> None:
+        self.store.add(case)
+        self._search.cache_clear()
+
+    def remove(self, case_id: str) -> None:
+        self.store.remove(case_id)
+        self._search.cache_clear()
 
     def cases_of(self, class_key: str) -> list[dict]:
         return self.store.cases_of(class_key)

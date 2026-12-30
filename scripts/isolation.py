@@ -8,11 +8,12 @@ from casecite.data import load_split
 from casecite.embed import CachedEncoder
 from casecite.evaluate import DEPTH
 from casecite.service import Predictor, candidates
+from casecite.store import CaseStore
 
 data = json.loads((ROOT / "data" / "map.json").read_text())
 nodes = data["nodes"]
 by_id = {n["id"]: n for n in nodes}
-train, predictor = load_split("train"), Predictor()
+train, predictor = load_split("train"), Predictor(CaseStore("qwen", json.loads((ROOT / "results" / "train_cv.json").read_text())["avg_len"]))
 store = predictor.store
 store.dense = CachedEncoder(store.dense, DENSE_MODELS["qwen"]["name"], ROOT / "data" / "vectors.sqlite")
 size = Counter(c.class_key for c in train)

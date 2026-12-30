@@ -67,9 +67,10 @@ def send(request: urllib.request.Request, attempts: int = 3) -> dict:
             time.sleep(1 + attempt)
 
 
-def complete(prompt: str, schema: dict = SCHEMA, url: str = LLM_URL, system: str = "") -> str:
+def complete(prompt: str, schema: dict = SCHEMA, url: str = LLM_URL, system: str = "",
+             max_tokens: int = 1000) -> str:
     payload = {
-        "messages": messages(prompt, system), "temperature": 0.1, "max_tokens": 1000,
+        "messages": messages(prompt, system), "temperature": 0.1, "max_tokens": max_tokens,
         "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}},
     }
     headers = {"Content-Type": "application/json"}

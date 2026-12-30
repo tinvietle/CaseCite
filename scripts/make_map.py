@@ -10,18 +10,18 @@ import numpy as np
 import umap
 from qdrant_client import QdrantClient
 
-from casecite.config import QDRANT_URL, ROOT
+from casecite.config import COLLECTION, QDRANT_URL, ROOT
 from casecite.site import body_site
 
 K = 10
 
 client, points, offset = QdrantClient(url=QDRANT_URL), [], None
 while True:
-    batch, offset = client.scroll("cases-qwen", limit=500, offset=offset, with_payload=True, with_vectors=["dense"])
+    batch, offset = client.scroll(COLLECTION, limit=500, offset=offset, with_payload=True, with_vectors=["dense"])
     points += batch
     if offset is None:
         break
-points.sort(key=lambda p: p.id)
+points.sort(key=lambda p: p.payload["case_id"])
 cases = [{**p.payload, "site": body_site(p.payload["text"])} for p in points]
 vectors = np.array([p.vector["dense"] for p in points], dtype=np.float32)
 vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
