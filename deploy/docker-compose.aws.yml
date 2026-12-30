@@ -1,0 +1,6 @@
+# A single public server: open the app's port and keep its data in ./data, so saved vectors can be copied in.
+# The AWS security group limits who can reach it; the app itself has no login.
+#   CASECITE_DATA=./data docker compose -f docker-compose.yml -f deploy/docker-compose.aws.yml --profile models up -d
+services:
+  app:
+    ports: !override ["8000:8000"]
