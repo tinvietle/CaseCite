@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/916b427c-342f-426a-a723-dec2ba40895d
+
 <div align="center">
 
 <img src="docs/images/banner.svg" alt="CaseCite: every suggestion, backed by published cases" width="100%">
@@ -23,7 +27,7 @@ with every quote checked against the record.
 
 ## 🎬 Demo
 
-<!-- Drag casecite-demo-voice.mp4 onto this line in GitHub's web editor. -->
+https://github.com/user-attachments/assets/e1c6b98a-865f-4e5b-bdc8-f560fb42b3eb
 
 ## ✨ Features
 
